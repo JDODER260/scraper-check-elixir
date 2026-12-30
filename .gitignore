@@ -7,3 +7,4 @@ appmap.log
 addresses.bin
 *.part
 *.updating
+/tmp/
