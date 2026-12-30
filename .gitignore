@@ -1,0 +1,9 @@
+/_build/
+/deps/
+/doc/
+*.tar
+mix.lock
+appmap.log
+addresses.bin
+*.part
+*.updating

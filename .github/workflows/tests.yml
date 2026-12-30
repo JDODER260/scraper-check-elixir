@@ -1,0 +1,40 @@
+name: Tests
+
+# Everything here is done in under a minute. Keep it so.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MIX_ENV: test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {elixir: "1.18", otp: "27"}
+          - {elixir: "1.20", otp: "28"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1
+        with: {elixir-version: "${{ matrix.elixir }}", otp-version: "${{ matrix.otp }}"}
+      - run: docker run -d -p 6379:6379 redis:8-alpine
+      - run: mix deps.get
+      - run: mix compile --warnings-as-errors
+      - run: mix test
+        env: {REDIS_URL: "redis://localhost:6379/9"}
+      - if: matrix.elixir == '1.20'
+        run: mix format --check-formatted

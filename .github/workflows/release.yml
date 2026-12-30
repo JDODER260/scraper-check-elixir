@@ -1,0 +1,24 @@
+# Publish a release on GitHub (a tag like v0.2.0), and it goes to Hex. No password or key: Hex trusts exactly this file in this repository.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: hex
+    permissions: {contents: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1
+        with: {elixir-version: "1.20", otp-version: "28"}
+      - name: The tag must be the version
+        env: {TAG: "${{ github.event.release.tag_name }}"}
+        run: grep -q "@version \"${TAG#v}\"" mix.exs || { echo "::error::the tag $TAG is not the version in mix.exs"; exit 1; }
+      - run: mix deps.get
+      - run: mix hex.publish --yes
